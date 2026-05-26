@@ -1,0 +1,170 @@
+from typing import Callable
+from components import *
+
+
+
+def input_error(func: Callable) -> Callable:
+    """
+    Декоратор для обробки помилок введення користувача.
+    """
+    def inner(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except ValueError:
+            return "Please input correct value."
+        except KeyError:
+            return "Contact not found."
+        except IndexError:
+            return "Enter the argument for the command."
+        except DateTypeError:
+            return "Invalid date format. Use DD.MM.YYYY"
+        except NoBirthdayError:
+            return "Birthday already exists"
+        except NoUpcomingBirthdayError:
+            return "No upcoming birthdays."
+        except NumLenError:
+            return "Phone number len is not 10"
+        except NumNotDigitError:
+            return "Phone number must contain only digits."
+        except PhoneExistError:
+            return "Phone already exists"
+        except PhoneNotExistError:
+            return "Phone not found"
+        except RecordNotFound:
+            return "Record not found"
+
+    return inner
+
+
+def parse_input(user_input: str) -> tuple[str, list[str]]:
+    """
+    Розбирає введення користувача на команду та аргументи.
+    """
+    parts = user_input.split()
+
+    if not parts:
+        return "", []
+
+    command, *args = parts
+    return command.lower(), args
+
+
+@input_error
+def add_contact(args: list[str], book: AddressBook):
+
+    name, phone = args
+    record : Record = book.find(name)
+
+    if record is None:
+        temp_record = Record(name)
+        temp_record.add_phone(phone)   
+        book.add_record(temp_record)   
+        return "Contact added."
+
+    record.add_phone(phone)
+    return "Contact updated."
+
+@input_error
+def show_birthday(args : list[str], book: AddressBook) -> datetime:
+    name = args[0]
+    record: Record = book.find(name.capitalize())
+    if record:
+        return record.get_birthday()
+    raise RecordNotFound
+
+@input_error  
+def add_birthday(args, book: AddressBook): 
+
+    name, date = args
+    record : Record = book.find(name.capitalize())
+    if record:
+        record.add_birthday(date)
+        return "Birthday added"
+    raise RecordNotFound
+
+
+@input_error
+def change_contact(args: list[str], book: AddressBook) -> str:
+    """
+    Змінює номер існуючого контакту.
+    """
+
+    name, new_phone = args
+    record: Record = book.find(name.capitalize()) 
+    if record:
+        record.edit_phone(record.phones[0].value,new_phone)
+        return "Contact updated."
+    raise RecordNotFound
+
+@input_error
+def birthdays(_, book: AddressBook):
+    upcomming_birthday = book.get_upcoming_birthday()
+    if not upcomming_birthday:
+        raise NoUpcomingBirthdayError
+    
+    return "\n".join(f"{item['name']}: {item['birthday']}" for item in upcomming_birthday )
+
+@input_error
+def show_phone(args: list[str], book: AddressBook) -> str:
+    """
+    Показує номер контакту.
+    """
+    
+    name = args[0]
+    record = book.data.get(name.capitalize())
+    if record:
+        return record.phones[0].value
+    raise RecordNotFound
+
+@input_error
+def show_all(_: list[str], book: AddressBook) -> str:
+    """
+    Показує всі контакти.
+    """
+    if not book.data:
+        return "No contacts found."
+
+    return "\n".join(
+        f"{record.name.value}: {', '.join(p.value for p in record.phones)}"
+        for record in book.data.values()
+        )
+
+def main() -> None:
+    """
+    Основна функція запуску бота.
+    """
+    contacts: AddressBook = AddressBook()
+
+    print("Welcome to assistant bot!")
+
+    while True:
+        user_input = input("Enter a command: ")
+        command, args = parse_input(user_input)
+
+        if command in ("close", "exit"):
+            print("Good bye!")
+            break
+
+        if command == "hello":
+            print("How can I help you?")
+        elif command == "add":
+            print(add_contact(args, contacts))
+        elif command == "change":
+            print(change_contact(args, contacts))
+        elif command == "phone":
+            print(show_phone(args, contacts))
+        elif command == "all":
+            print(show_all(args, contacts))
+        elif command == "add-birthday":
+            print(add_birthday(args,contacts))
+        elif command == "show-birthday":
+            print(show_birthday(args,contacts))
+        elif command == "birthdays":
+            print(birthdays(args,contacts))
+            
+        else:
+            print("Invalid command.")
+
+
+if __name__ == "__main__":
+    main()
