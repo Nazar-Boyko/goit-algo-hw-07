@@ -1,5 +1,6 @@
 from typing import Callable
 from components import *
+from tabulate import tabulate
 
 
 
@@ -19,7 +20,7 @@ def input_error(func: Callable) -> Callable:
         except DateTypeError:
             return "Invalid date format. Use DD.MM.YYYY"
         except NoBirthdayError:
-            return "Birthday already exists"
+            return "No birthday set for this contact."
         except NoUpcomingBirthdayError:
             return "No upcoming birthdays."
         except NumLenError:
@@ -53,22 +54,24 @@ def parse_input(user_input: str) -> tuple[str, list[str]]:
 def add_contact(args: list[str], book: AddressBook):
 
     name, phone = args
-    record : Record = book.find(name)
+    record : Record = book.find(name.capitalize())
 
-    if record is None:
-        temp_record = Record(name)
-        temp_record.add_phone(phone)   
-        book.add_record(temp_record)   
-        return "Contact added."
-
-    record.add_phone(phone)
-    return "Contact updated."
+    if book.check_phone(phone):
+        if record is None:
+            temp_record = Record(name)
+            temp_record.add_phone(phone)  
+            book.add_record(temp_record)   
+            return "Contact added."
+        record.add_phone(phone)
+        return "Contact updated."
+    raise PhoneExistError
 
 @input_error
 def show_birthday(args : list[str], book: AddressBook) -> datetime:
     name = args[0]
     record: Record = book.find(name.capitalize())
     if record:
+
         return record.get_birthday()
     raise RecordNotFound
 
@@ -101,8 +104,18 @@ def birthdays(_, book: AddressBook):
     upcomming_birthday = book.get_upcoming_birthday()
     if not upcomming_birthday:
         raise NoUpcomingBirthdayError
-    
-    return "\n".join(f"{item['name']}: {item['birthday']}" for item in upcomming_birthday )
+
+    table =  []
+    for item in upcomming_birthday:
+
+        table.append([
+            item["name"],
+            item["birthday"]])
+        
+    return tabulate(
+        table,
+        headers=["Name","Birthday"],
+        tablefmt="grid")
 
 @input_error
 def show_phone(args: list[str], book: AddressBook) -> str:
@@ -113,21 +126,44 @@ def show_phone(args: list[str], book: AddressBook) -> str:
     name = args[0]
     record = book.data.get(name.capitalize())
     if record:
-        return record.phones[0].value
+        return ", ".join(p.value for p in record.phones)
     raise RecordNotFound
+
+
 
 @input_error
 def show_all(_: list[str], book: AddressBook) -> str:
     """
-    Показує всі контакти.
+    Показує всі контакти у вигляді таблиці.
     """
+
     if not book.data:
         return "No contacts found."
 
-    return "\n".join(
-        f"{record.name.value}: {', '.join(p.value for p in record.phones)}"
-        for record in book.data.values()
+    table = []
+
+    for record in book.data.values():
+
+        phones = ", ".join(phone.value for phone in record.phones)
+
+        birthday = (
+            record.birthday.value
+            if record.birthday is not None
+            else "Not set"
         )
+
+        table.append([
+            record.name.value,
+            phones,
+            birthday
+        ])
+
+    return tabulate(
+        table,
+        headers=["Name", "Phones", "Birthday"],
+        tablefmt="grid"
+        
+    )
 
 def main() -> None:
     """

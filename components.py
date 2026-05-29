@@ -29,8 +29,8 @@ class Birthday(Field):
 
     def __init__(self, value):
         try:    
-            birthday = datetime.strptime(value, "%d.%m.%Y").date()
-            super().__init__(birthday)
+            datetime.strptime(value, "%d.%m.%Y").date()
+            super().__init__(value)
         except ValueError:
             raise DateTypeError
 
@@ -78,7 +78,8 @@ class Record:
     def get_birthday(self):
         if self.birthday is None:
             raise NoBirthdayError
-        return self.birthday.value
+
+        return datetime.strptime(self.birthday.value, "%d.%m.%Y").date()
         
     def __str__(self):
         return f"Contact name: {self.name.value}, phones: {'; '.join(p.value for p in self.phones)}"
@@ -95,6 +96,13 @@ class AddressBook(UserDict):
     def delete(self, name : str):
         if name in self.data:
             del self.data[name]
+
+    def check_phone(self, phone: str):
+        for record in self.data.values():
+            for record_phone in record.phones:
+                if record_phone.value == phone:
+                    return False
+        return True
     
     def adjust_for_weekend(self,birthday : datetime):
 
