@@ -98,7 +98,7 @@ def change_contact(args: list[str], book: AddressBook) -> str:
 
     name, old_phone, new_phone = args
 
-    record: Record = book.find(name)
+    record: Record = book.find(name.capitalize())
     if record is None:
         raise RecordNotFound
 
