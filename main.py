@@ -92,12 +92,22 @@ def change_contact(args: list[str], book: AddressBook) -> str:
     Змінює номер існуючого контакту.
     """
 
-    name, new_phone = args
-    record: Record = book.find(name.capitalize()) 
-    if record:
-        record.edit_phone(record.phones[0].value,new_phone)
-        return "Contact updated."
-    raise RecordNotFound
+    # 1. Перевірка кількості аргументів
+    if len(args) != 3:
+        raise IndexError("Need name, old phone, new phone")
+
+    name, old_phone, new_phone = args
+
+    record: Record = book.find(name)
+    if record is None:
+        raise RecordNotFound
+
+    if not record.find_phone(old_phone):
+        raise PhoneNotExistError
+
+    record.edit_phone(old_phone, new_phone)
+
+    return "Contact updated."
 
 @input_error
 def birthdays(_, book: AddressBook):

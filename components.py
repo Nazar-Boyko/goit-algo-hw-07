@@ -76,6 +76,7 @@ class Record:
         
     
     def get_birthday(self):
+
         if self.birthday is None:
             raise NoBirthdayError
 
@@ -83,7 +84,6 @@ class Record:
         
     def __str__(self):
         return f"Contact name: {self.name.value}, phones: {'; '.join(p.value for p in self.phones)}"
-
 
 class AddressBook(UserDict):
 
@@ -124,9 +124,9 @@ class AddressBook(UserDict):
 
         for record in self.data.values():
 
-            birthday = record.get_birthday()
-
-            if birthday is None:
+            try:
+                birthday = record.get_birthday()
+            except:
                 continue
 
             birthday_this_year = birthday.replace(year=today.year)
